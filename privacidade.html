@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Política de Privacidade — LeDisk Pro</title>
+  <meta name="description" content="Política de Privacidade do LeDisk Pro: uso de dados, conformidade com a Política de Dados de Usuário dos Serviços de API do Google (Limited Use), armazenamento local e exclusão de conta." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://laugusto.github.io/ledisk/privacidade.html" />
+  <link rel="icon" type="image/png" href="./assets/favicon.png" />
+  <style>
+    :root {
+      --bg: #0b0d13;
+      --card: #151a26;
+      --border: rgba(255, 255, 255, 0.08);
+      --orange: #ff6b00;
+      --orange-light: #ff9436;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+    .container { max-width: 860px; margin: 0 auto; padding: 36px 22px 60px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 18px; margin-bottom: 28px; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; font-weight: 800; font-size: 20px; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    a { color: var(--orange-light); }
+    h1 { font-size: 30px; font-weight: 800; margin-bottom: 8px; }
+    .updated { color: var(--muted); font-size: 13.5px; margin-bottom: 24px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px 24px; margin-bottom: 16px;
+    }
+    h2 { font-size: 18px; color: #fff; margin-bottom: 10px; }
+    p, li { font-size: 14.5px; color: #cbd5e1; margin-bottom: 8px; }
+    ul { padding-left: 20px; margin-top: 6px; }
+    code { background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 5px; font-size: 13px; color: #ff9436; }
+    footer { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a class="brand" href="./">
+        <img src="./assets/icon.jpg" alt="LeDisk Pro" />
+        <span>LeDisk Pro</span>
+      </a>
+      <a href="./" style="text-decoration:none;font-size:14px;font-weight:600;">← Voltar para a Página Inicial</a>
+    </header>
+
+    <h1>Política de Privacidade</h1>
+    <div class="updated">Última atualização: 8 de dezembro de 2026 • Aplicativo: LeDisk Pro (Windows e macOS)</div>
+
+    <div class="card">
+      <h2>1. Quem somos e escopo</h2>
+      <p>
+        O <strong>LeDisk Pro</strong> (<a href="https://laugusto.github.io/ledisk/">https://laugusto.github.io/ledisk/</a>) é um aplicativo desktop nativo para Windows e macOS desenvolvido por <strong>Leandro Augusto da Silva</strong> (contato: <a href="mailto:leandro.ads@gmail.com">leandro.ads@gmail.com</a>).
+      </p>
+      <p>
+        Esta Política de Privacidade explica exatamente quais dados são acessados quando você utiliza o software, incluindo a integração opcional com a sua Conta Google e o Google Drive.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>2. Dados coletados e uso das permissões do Google (OAuth 2.0)</h2>
+      <p>O LeDisk Pro solicita acesso à sua Conta Google apenas quando você escolhe conectar o Google Drive dentro do aplicativo. Os escopos utilizados são:</p>
+      <ul>
+        <li><strong>Perfil básico e e-mail (<code>userinfo.email</code>, <code>userinfo.profile</code>):</strong> utilizados exclusivamente para exibir o nome e o e-mail da conta conectada na interface do aplicativo e identificar o destino do envio.</li>
+        <li><strong>Google Drive (<code>https://www.googleapis.com/auth/drive</code>):</strong> utilizado estritamente sob seu comando para listar suas pastas de destino no Google Drive, criar subpastas de organização por extensão quando solicitado (ex.: <code>PDF/</code>, <code>JPG/</code>, <code>DOCX/</code>) e enviar os arquivos recuperados diretamente do seu disco para a pasta escolhida no seu Google Drive, verificando duplicidade por nome e tamanho para evitar arquivos repetidos.</li>
+      </ul>
+      <p>
+        O LeDisk Pro <strong>não</strong> lê, altera, exclui ou compartilha outros arquivos da sua conta do Google Drive que não estejam relacionados ao envio solicitado por você.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>3. Processamento 100% local e zero venda ou compartilhamento de dados</h2>
+      <p>
+        A leitura e análise de HDs externos, SSDs, pendrives e cartões de memória acontecem <strong>100% localmente no seu computador</strong> em modo estritamente somente leitura.
+      </p>
+      <p>
+        O LeDisk Pro não possui servidores próprios para armazenar seus arquivos recuperados ou seus dados do Google. Quando você envia arquivos para o Google Drive, a transferência ocorre diretamente do seu computador para os servidores oficiais da API do Google Drive via HTTPS.
+      </p>
+      <p>
+        <strong>Não vendemos, alugamos, compartilhamos com terceiros nem utilizamos quaisquer dados obtidos das APIs do Google para publicidade, criação de perfis ou treinamento de modelos de inteligência artificial.</strong>
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>4. Conformidade com a Política de Dados de Usuário dos Serviços de API do Google (Limited Use)</h2>
+      <p>
+        O uso e a transferência pelo <strong>LeDisk Pro</strong> de informações recebidas das APIs do Google seguem integralmente a
+        <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Política de Dados de Usuário dos Serviços de API do Google</a>,
+        incluindo os requisitos de <strong>Uso Limitado (Limited Use)</strong>.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>5. Armazenamento local, retenção e exclusão de dados</h2>
+      <ul>
+        <li><strong>Onde os dados ficam salvos:</strong> suas credenciais de sessão OAuth (tokens) e histórico local de varreduras ficam armazenados exclusivamente no seu próprio computador, na pasta de configuração do usuário (<code>~/.config/ledisk/</code> no macOS ou <code>%APPDATA%\ledisk\</code> no Windows).</li>
+        <li><strong>Como desconectar e apagar seus dados:</strong> você pode remover sua conta e apagar os tokens locais a qualquer momento dentro do próprio aplicativo (ícone de engrenagem → <em>Remover Conta deste Computador</em>) e também pode revogar o acesso do LeDisk Pro a qualquer momento nas configurações da sua Conta Google em <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>6. Pagamentos (Stripe)</h2>
+      <p>
+        Caso você opte por adquirir a licença vitalícia do LeDisk Pro, o pagamento é processado diretamente pela plataforma <strong>Stripe</strong> (Pix ou cartão). O LeDisk Pro não coleta nem armazena números de cartão de crédito ou dados bancários.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>7. Contato</h2>
+      <p>
+        Em caso de dúvidas sobre esta Política de Privacidade ou solicitações relacionadas aos seus dados, entre em contato pelo e-mail:
+        <a href="mailto:leandro.ads@gmail.com">leandro.ads@gmail.com</a>.
+      </p>
+    </div>
+
+    <footer>
+      LeDisk Pro • <a href="./">Página Inicial</a> • <a href="mailto:leandro.ads@gmail.com">leandro.ads@gmail.com</a>
+    </footer>
+  </div>
+</body>
+</html>
