@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+  <!-- Google tag (Google Ads) -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T7BHPN67"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>LeDisk Pro — Recuperação de Arquivos de HD Externo e Pendrive (Windows e macOS)</title>
@@ -586,8 +593,19 @@
             titleEl.textContent = 'Baixando LeDisk Pro para macOS...';
             bodyEl.innerHTML = 'Abra o <strong>.dmg</strong>, arraste para <em>Aplicativos</em> e na 1ª vez dê <strong>clique direito → Abrir</strong>.';
           }
+          if (typeof gtag === 'function') {
+            gtag('event', 'download_app', { os: os });
+          }
           toast.classList.add('show');
           setTimeout(function () { toast.classList.remove('show'); }, 14000);
+        });
+      });
+
+      document.querySelectorAll('a[href*="buy.stripe.com"]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          if (typeof gtag === 'function') {
+            gtag('event', 'begin_checkout', { value: 100.0, currency: 'BRL' });
+          }
         });
       });
     })();
