@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LeDisk Pro — Recuperação de Arquivos de HD Externo e Pendrive (Windows e macOS)</title>
+  <meta name="description" content="Recupere fotos, PDFs, planilhas Excel e documentos Word de HD externo formatado ou corrompido com nomes originais. Envie direto para o Google Drive sem encher seu computador. R$ 100 vitalício." />
+  <meta name="keywords" content="recuperar arquivos hd externo, recuperar dados hd formatado, software recuperacao de dados, recuperar arquivos exfat ntfs, recuperar fotos apagadas mac windows, ledisk pro" />
+  <meta name="robots" content="index, follow" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="LeDisk Pro — Recuperação Inteligente de Dados para Windows e macOS" />
+  <meta property="og:description" content="Recupere arquivos de HD externo formatado ou RAW preservando nomes reais e envie direto para o Google Drive. Teste grátis até 10 arquivos." />
+
+  <!-- Schema.org: SoftwareApplication -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "LeDisk Pro",
+    "operatingSystem": "Windows 10, Windows 11, macOS 12+",
+    "applicationCategory": "UtilitiesApplication",
+    "description": "Software de recuperação de dados de alta performance em modo somente leitura para HDs externos, SSDs e pendrives (NTFS, exFAT, FAT32) com envio direto para o Google Drive.",
+    "offers": {
+      "@type": "Offer",
+      "price": "100.00",
+      "priceCurrency": "BRL",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+  </script>
+
+  <!-- Schema.org: FAQPage -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "O LeDisk Pro recupera o nome original dos arquivos?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Sim. O LeDisk Pro lê metadados NTFS, exFAT e FAT32 diretamente dos setores do disco, recuperando os nomes originais e validando se cada arquivo está íntegro antes da extração."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Posso enviar os arquivos recuperados direto para o Google Drive?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Sim. Basta conectar sua conta Google no app e escolher a pasta de destino. O LeDisk Pro faz streaming direto do HD externo para a nuvem sem ocupar o SSD do seu computador."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "O acesso vitalício tem mensalidade?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Não. Você pode testar gratuitamente recuperando até 10 arquivos e, se aprovar, liberar o acesso vitalício ilimitado por pagamento único de R$ 100,00 via Pix ou cartão."
+        }
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #0c0e14;
+      --card: #151924;
+      --border: rgba(255, 255, 255, 0.08);
+      --orange: #ff6b00;
+      --orange-light: #ff9436;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 75% 8%, rgba(255, 107, 0, 0.14), transparent 45%), var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 0; border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      font-size: 26px; font-weight: 800; letter-spacing: -0.6px;
+      background: linear-gradient(90deg, #ff8528, #ff5500);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    nav { display: flex; gap: 22px; align-items: center; font-size: 14px; }
+    nav a { color: var(--muted); text-decoration: none; }
+    nav a:hover { color: #fff; }
+    .btn {
+      display: inline-block; padding: 12px 24px; border-radius: 99px;
+      background: linear-gradient(180deg, #ff7e1a 0%, #ff5500 100%);
+      color: #fff; font-weight: 700; text-decoration: none; font-size: 14.5px;
+      box-shadow: 0 0 24px rgba(255, 107, 0, 0.42);
+    }
+    .btn-outline {
+      display: inline-block; padding: 12px 24px; border-radius: 99px;
+      border: 1px solid rgba(255, 107, 0, 0.5); color: #fff;
+      font-weight: 600; text-decoration: none; font-size: 14.5px;
+      background: rgba(255, 107, 0, 0.08);
+    }
+    .hero { padding: 72px 0 56px; text-align: center; }
+    .badge {
+      display: inline-block; padding: 6px 14px; border-radius: 99px;
+      background: rgba(255, 107, 0, 0.14); border: 1px solid rgba(255, 107, 0, 0.4);
+      color: var(--orange-light); font-size: 12.5px; font-weight: 600; margin-bottom: 18px;
+    }
+    h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.12; font-weight: 800; letter-spacing: -1px; margin-bottom: 18px; }
+    h1 span { color: var(--orange); }
+    .hero p { max-width: 680px; margin: 0 auto 30px; color: var(--muted); font-size: 17px; }
+    .cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin: 48px 0; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px;
+    }
+    .card h3 { font-size: 17px; margin-bottom: 8px; color: #fff; }
+    .card p { font-size: 14px; color: var(--muted); }
+    .step-num {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--orange);
+      color: #fff; font-weight: 800; display: inline-flex; align-items: center;
+      justify-content: center; margin-bottom: 12px; box-shadow: 0 0 14px rgba(255,107,0,0.5);
+    }
+    .pricing {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 20px; margin: 56px 0;
+    }
+    .price-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 28px; }
+    .price-card.pro { border-color: rgba(255, 107, 0, 0.6); box-shadow: 0 0 36px rgba(255, 107, 0, 0.14); }
+    .price-val { font-size: 36px; font-weight: 800; margin: 10px 0; }
+    .price-list { list-style: none; margin: 16px 0 24px; color: #cbd5e1; font-size: 14px; line-height: 2; }
+    .faq { margin: 56px 0; }
+    .faq details { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin-bottom: 10px; }
+    .faq summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+    .faq p { margin-top: 8px; color: var(--muted); font-size: 14px; }
+    footer { border-top: 1px solid var(--border); padding: 28px 0; text-align: center; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">LeDisk Pro</div>
+      <nav>
+        <a href="#como-funciona">Como Funciona</a>
+        <a href="#recursos">Recursos</a>
+        <a href="#preco">Preço</a>
+        <a href="#faq">Dúvidas</a>
+        <a class="btn" href="#preco" style="padding:9px 18px;font-size:13px;">Baixar Grátis</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="badge">Windows 10/11 &amp; macOS • Modo 100% Somente Leitura</div>
+      <h1>Recupere arquivos de <span>HD Externo e Pendrive</span> com o nome original</h1>
+      <p>
+        Perdeu fotos, PDFs, planilhas ou documentos após formatação, reparticionamento ou partição RAW?
+        O LeDisk Pro lê os metadados reais (NTFS, exFAT, FAT32), mostra preview antes de recuperar e envia direto para o seu Google Drive.
+      </p>
+      <div class="cta-row">
+        <a class="btn" href="./downloads/LeDisk_Pro_Windows.zip" download>Baixar para Windows (.zip)</a>
+        <a class="btn-outline" href="./downloads/LeDisk_Pro_2.0.dmg" download>Baixar para macOS (.dmg)</a>
+      </div>
+    </section>
+
+    <section id="como-funciona">
+      <h2 style="text-align:center;font-size:28px;">Como funciona em 3 passos simples</h2>
+      <div class="grid-3">
+        <div class="card">
+          <div class="step-num">1</div>
+          <h3>Escolha o disco e as extensões</h3>
+          <p>Selecione o HD externo ou pendrive e filtre exatamente o que procura (PDF, DOCX, XLSX, JPG, PNG, MP4, ZIP) ignorando arquivos de sistema.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">2</div>
+          <h3>Visualize com nomes reais</h3>
+          <p>O motor reconstrói registros exFAT, FAT32 e NTFS perdidos, valida a integridade de cada arquivo e exibe o preview direto do disco.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">3</div>
+          <h3>Salve local ou direto no Google Drive</h3>
+          <p>Recupere para outro HD ou faça streaming direto para as pastas do seu Google Drive sem ocupar espaço no seu computador.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="recursos">
+      <h2 style="text-align:center;font-size:28px;">Por que escolher o LeDisk Pro?</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Zero risco para seus dados</h3>
+          <p>Opera estritamente em modo somente leitura. Nunca grava nada no disco que está sendo recuperado.</p>
+        </div>
+        <div class="card">
+          <h3>Envio direto para o Google Drive</h3>
+          <p>Conecte sua conta Google oficial e envie seus arquivos separados automaticamente por extensão, sem duplicidade.</p>
+        </div>
+        <div class="card">
+          <h3>Histórico &amp; Relatórios CSV</h3>
+          <p>Salve a varredura no histórico para retomar a recuperação depois e exporte relatórios técnicos em CSV.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="preco">
+      <h2 style="text-align:center;font-size:28px;">Preço simples, sem mensalidade</h2>
+      <div class="pricing">
+        <div class="price-card">
+          <h3>Teste Gratuito</h3>
+          <div class="price-val">R$ 0</div>
+          <p style="color:var(--muted);font-size:13.5px;">Valide seus arquivos antes de pagar</p>
+          <ul class="price-list">
+            <li>✓ Varredura completa ilimitada</li>
+            <li>✓ Preview de imagens e textos direto do disco</li>
+            <li>✓ Recuperação de até 10 arquivos grátis</li>
+          </ul>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a class="btn-outline" href="./downloads/LeDisk_Pro_Windows.zip" download style="flex:1;text-align:center;">Windows (.zip)</a>
+            <a class="btn-outline" href="./downloads/LeDisk_Pro_2.0.dmg" download style="flex:1;text-align:center;">macOS (.dmg)</a>
+          </div>
+        </div>
+
+        <div class="price-card pro" id="download-win">
+          <h3 style="color:var(--orange-light);">LeDisk Pro — Acesso Vitalício</h3>
+          <div class="price-val">R$ 100<span style="font-size:15px;font-weight:500;color:var(--muted);"> pagamento único</span></div>
+          <p style="color:var(--muted);font-size:13.5px;">Pix ou Cartão via Stripe • Licença permanente</p>
+          <ul class="price-list">
+            <li>✓ Recuperação ilimitada de arquivos</li>
+            <li>✓ Envio direto para Google Drive (zero disco local)</li>
+            <li>✓ Histórico completo e exportação CSV</li>
+            <li>✓ Atualizações incluídas</li>
+          </ul>
+          <a class="btn" href="https://buy.stripe.com/eVqfZh9eWgpJ6Hc1qgdEs00" target="_blank" rel="noopener" style="width:100%;text-align:center;">Liberar Acesso Vitalício (R$ 100)</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="faq">
+      <h2 style="text-align:center;font-size:28px;margin-bottom:24px;">Perguntas Frequentes</h2>
+      <details>
+        <summary>O LeDisk Pro funciona em HD externo formatado ou com partição perdida?</summary>
+        <p>Sim. Mesmo quando a partição foi apagada ou formatada, o LeDisk Pro varre os setores em busca de metadados NTFS/exFAT/FAT32 e calibra o offset automaticamente.</p>
+      </details>
+      <details>
+        <summary>Como recebo o acesso vitalício após pagar R$ 100?</summary>
+        <p>O pagamento é processado pela Stripe (Pix ou cartão). Dentro do próprio aplicativo, basta clicar em Verificar / Ativar para liberar na hora.</p>
+      </details>
+      <details>
+        <summary>Meus arquivos passam por algum servidor seu?</summary>
+        <p>Não. O software roda 100% local no seu computador e, quando você escolhe Google Drive, o envio vai direto do seu PC para a sua conta Google.</p>
+      </details>
+    </section>
+
+    <footer>
+      LeDisk Pro — Software de Recuperação de Dados • Windows &amp; macOS • Pagamentos seguros via Stripe
+    </footer>
+  </div>
+</body>
+</html>
