@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <!-- Google tag (Google Ads) -->
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T7BHPN67"></script>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=GTM-T7BHPN67"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
+    gtag('config', 'GTM-T7BHPN67');
+    gtag('config', 'AW-18623114736');
   </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -596,6 +598,11 @@
           }
           if (typeof gtag === 'function') {
             gtag('event', 'download_app', { os: os });
+            gtag('event', 'conversion', {
+              'send_to': 'AW-18623114736/MWDJCKOjgcgdEPDbmLBF',
+              'value': 10.0,
+              'currency': 'BRL'
+            });
           }
           toast.classList.add('show');
           setTimeout(function () { toast.classList.remove('show'); }, 14000);
@@ -606,6 +613,11 @@
         el.addEventListener('click', function () {
           if (typeof gtag === 'function') {
             gtag('event', 'begin_checkout', { value: 100.0, currency: 'BRL' });
+            gtag('event', 'conversion', {
+              'send_to': 'AW-18623114736/MWDJCKOjgcgdEPDbmLBF',
+              'value': 100.0,
+              'currency': 'BRL'
+            });
           }
         });
       });
