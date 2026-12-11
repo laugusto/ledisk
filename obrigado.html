@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=GTM-T7BHPN67"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'GTM-T7BHPN67');
+    gtag('config', 'AW-18623114736');
+    // Conversao de compra: dispara SOMENTE nesta pagina, apos o pagamento
+    // confirmado pelo Stripe. Nao disparar no clique do botao de compra.
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var tx = params.get('session_id') || params.get('transaction_id') || ('ledisk-' + Date.now());
+      gtag('event', 'conversion', {
+        'send_to': 'AW-18623114736/MWDJCKOjgcgdEPDbmLBF',
+        'value': 100.0,
+        'currency': 'BRL',
+        'transaction_id': tx
+      });
+    })();
+  </script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pagamento confirmado! — LeDisk Pro</title>
+  <meta name="description" content="Pagamento confirmado. Seu acesso vitalício ao LeDisk Pro está liberado. Veja como ativar no app." />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="canonical" href="https://laugusto.github.io/ledisk/obrigado.html" />
+  <link rel="icon" type="image/png" href="./assets/favicon.png" />
+  <style>
+    :root {
+      --bg: #0b0d13;
+      --card: #151a26;
+      --border: rgba(255, 255, 255, 0.08);
+      --orange: #ff6b00;
+      --orange-light: #ff9436;
+      --green: #22c55e;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(255, 107, 0, 0.18), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      max-width: 620px;
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 36px 32px;
+      text-align: center;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 60px rgba(255, 107, 0, 0.12);
+    }
+    .check {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      color: var(--green);
+      font-size: 32px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-bottom: 18px;
+    }
+    h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 10px; }
+    p { color: var(--muted); font-size: 15px; }
+    p strong { color: #fff; }
+    .steps {
+      text-align: left;
+      margin: 24px auto;
+      max-width: 480px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      font-size: 14.5px;
+      color: #cbd5e1;
+      line-height: 2.1;
+    }
+    .steps strong { color: #fff; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 13px 26px; border-radius: 99px;
+      background: linear-gradient(180deg, #ff801f 0%, #ff5500 100%);
+      color: #fff; font-weight: 700; text-decoration: none; font-size: 15px;
+      box-shadow: 0 0 26px rgba(255, 107, 0, 0.42);
+      border: 1px solid rgba(255, 175, 110, 0.35);
+      margin: 6px;
+    }
+    .btn-outline {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 13px 24px; border-radius: 99px;
+      border: 1px solid rgba(255, 107, 0, 0.48); color: #fff;
+      font-weight: 600; text-decoration: none; font-size: 15px;
+      background: rgba(255, 107, 0, 0.08);
+      margin: 6px;
+    }
+    .help { margin-top: 22px; font-size: 13px; color: var(--muted); }
+    .help a { color: var(--orange-light); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="check">✓</div>
+    <h1>Pagamento confirmado!</h1>
+    <p>Obrigado pela compra. Seu <strong>acesso vitalício ao LeDisk Pro</strong> está liberado.</p>
+    <div class="steps">
+      <div><strong>1.</strong> Abra o LeDisk Pro no seu computador.</div>
+      <div><strong>2.</strong> Clique em <strong>Verificar / Ativar</strong> dentro do app.</div>
+      <div><strong>3.</strong> Pronto — recuperação ilimitada liberada.</div>
+    </div>
+    <div>
+      <a class="btn" href="./downloads/LeDisk_Pro_1.7_Windows.zip" download>Baixar para Windows</a>
+      <a class="btn-outline" href="./downloads/LeDisk_Pro_1.7.dmg" download>Baixar para macOS</a>
+    </div>
+    <p class="help">Ainda não baixou o app? Use os botões acima. Qualquer problema, fale com a gente pelo WhatsApp <a href="https://wa.me/5511993958783" target="_blank" rel="noopener">(11) 99395-8783</a>.</p>
+  </div>
+</body>
+</html>
