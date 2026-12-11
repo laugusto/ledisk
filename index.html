@@ -613,11 +613,8 @@
         el.addEventListener('click', function () {
           if (typeof gtag === 'function') {
             gtag('event', 'begin_checkout', { value: 100.0, currency: 'BRL' });
-            gtag('event', 'conversion', {
-              'send_to': 'AW-18623114736/MWDJCKOjgcgdEPDbmLBF',
-              'value': 100.0,
-              'currency': 'BRL'
-            });
+            // Conversao de compra NAO dispara aqui: ela dispara somente em
+            // obrigado.html, apos o pagamento confirmado pelo Stripe.
           }
         });
       });
