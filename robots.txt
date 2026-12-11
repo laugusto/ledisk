@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://laugusto.github.io/ledisk/sitemap.xml
+Sitemap: https://ledisk.com.br/sitemap.xml
