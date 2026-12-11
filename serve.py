@@ -289,6 +289,32 @@ class SiteHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if path == "/license/resend":
+            if not self._admin_ok():
+                self._send_json(401, {"error": "unauthorized"})
+                return
+            try:
+                data = json.loads(raw.decode("utf-8"))
+            except Exception:
+                self._send_json(400, {"error": "invalid_json"})
+                return
+            email = str(data.get("email", "")).strip().lower()
+            row = db().execute(
+                "SELECT id, license_key FROM licenses WHERE email = ?"
+                " AND license_key IS NOT NULL ORDER BY id DESC LIMIT 1",
+                (email,),
+            ).fetchone()
+            if not row:
+                self._send_json(404, {"error": "license_not_found"})
+                return
+            emailed = send_license_email(email, row[1])
+            if emailed:
+                mark_emailed(row[0])
+            self._send_json(
+                200, {"email": email, "serial": row[0], "emailed": emailed}
+            )
+            return
+
         self._send_json(404, {"error": "not_found"})
 
     def _stripe_webhook(self, raw: bytes) -> None:
