@@ -185,9 +185,9 @@ class SiteHandler(BaseHTTPRequestHandler):
         else:
             self.send_header("Cache-Control", "public, max-age=3600")
         self.end_headers()
-        if self.command != "HEAD":
-            self.wfile.write(data)
 
+        # Registra antes de enviar o corpo: se o cliente abortar o
+        # download no meio, a contagem nao se perde.
         if self.command == "GET":
             ua = self.headers.get("User-Agent", "")
             referer = self.headers.get("Referer", "")
@@ -195,6 +195,12 @@ class SiteHandler(BaseHTTPRequestHandler):
                 record("download", path, self._client_ip(), ua, referer)
             elif target.suffix == ".html":
                 record("pageview", path, self._client_ip(), ua, referer)
+
+        if self.command != "HEAD":
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
     def log_message(self, format: str, *args) -> None:
         return
