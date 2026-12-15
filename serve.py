@@ -7,6 +7,11 @@ Serve os arquivos do site (SITE_DIR) e registra em SQLite (DATA_DIR):
 Estatisticas em GET /stats com header X-LeDisk-Key (env STATS_API_KEY).
 www.* redireciona 301 para o dominio sem www.
 
+Pesquisa de feedback e funil anonimo: POST /feedback e POST /evento
+(publicos, com rate limit por IP); GET /feedback/list e GET /funil
+(admin). Sem dados pessoais: so motivo, texto livre opcional, versao,
+plataforma e nome do evento/faixa de arquivos encontrados.
+
 Licencas assinadas (Ed25519): POST /stripe-webhook emite a chave apos o
 pagamento e envia por e-mail via relay; POST /license/issue (admin) emite
 manualmente; GET /license/list (admin) lista emissoes. A chave privada
@@ -39,6 +44,32 @@ LICENSE_ADMIN_KEY = os.environ.get("LICENSE_ADMIN_KEY", "").strip()
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "").strip()
 MAIL_RELAY_URL = os.environ.get("MAIL_RELAY_URL", "https://mail.ledisk.com.br/send").strip()
 MAIL_RELAY_KEY = os.environ.get("MAIL_RELAY_KEY", "").strip()
+FEEDBACK_MOTIVOS = {
+    "preco_alto", "nao_achei_arquivos", "nao_precisei_mais",
+    "medo_pagar", "nao_entendi", "outro",
+}
+FUNIL_EVENTOS = {
+    "app_abriu", "varredura_iniciada", "varredura_concluida",
+    "limite_atingido", "clicou_comprar", "ativou_licenca",
+}
+FUNIL_FAIXAS = {"", "0", "1-10", "11-100", "100+"}
+RATE_LIMIT_POR_HORA = 20
+_rate_lock = threading.Lock()
+_rate_hits: dict[str, list[float]] = {}
+
+
+def rate_limit_ok(ip: str) -> bool:
+    agora = time.time()
+    with _rate_lock:
+        hits = [h for h in _rate_hits.get(ip, []) if agora - h < 3600]
+        if len(hits) >= RATE_LIMIT_POR_HORA:
+            _rate_hits[ip] = hits
+            return False
+        hits.append(agora)
+        _rate_hits[ip] = hits
+        return True
+
+
 LICENSE_PRICE_CENTS = 10000  # R$ 100,00
 LICENSE_CURRENCY = "brl"
 
@@ -72,6 +103,20 @@ def db() -> sqlite3.Connection:
             " source TEXT NOT NULL, session_id TEXT UNIQUE,"
             " created_ts REAL NOT NULL, emailed INTEGER NOT NULL DEFAULT 0)"
         )
+        _db.execute(
+            "CREATE TABLE IF NOT EXISTS feedback ("
+            " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            " ts REAL NOT NULL, origem TEXT NOT NULL, motivo TEXT NOT NULL,"
+            " texto TEXT, versao TEXT, plataforma TEXT)"
+        )
+        _db.execute(
+            "CREATE TABLE IF NOT EXISTS funil_eventos ("
+            " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            " ts REAL NOT NULL, evento TEXT NOT NULL, faixa TEXT,"
+            " versao TEXT, plataforma TEXT)"
+        )
+        _db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_funil_ts ON funil_eventos(ts)")
         _db.commit()
     return _db
 
@@ -120,6 +165,98 @@ def stats() -> dict:
             ],
         }
     return out
+
+
+def _campo(data: dict, nome: str, maximo: int) -> str:
+    valor = data.get(nome, "")
+    return str(valor).strip()[:maximo] if valor is not None else ""
+
+
+def gravar_feedback(data: dict) -> str | None:
+    """Retorna erro ou None. Motivo de lista fechada, texto ate 1000."""
+    origem = _campo(data, "origem", 10)
+    motivo = _campo(data, "motivo", 40)
+    texto = _campo(data, "texto", 1000)
+    if origem not in ("app", "site"):
+        return "invalid_origem"
+    if motivo not in FEEDBACK_MOTIVOS:
+        return "invalid_motivo"
+    with _db_lock:
+        db().execute(
+            "INSERT INTO feedback (ts, origem, motivo, texto, versao, plataforma)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (time.time(), origem, motivo, texto or None,
+             _campo(data, "versao", 20) or None,
+             _campo(data, "plataforma", 20) or None),
+        )
+        db().commit()
+    return None
+
+
+def gravar_evento(data: dict) -> str | None:
+    evento = _campo(data, "evento", 40)
+    faixa = _campo(data, "faixa", 10)
+    if evento not in FUNIL_EVENTOS:
+        return "invalid_evento"
+    if faixa not in FUNIL_FAIXAS:
+        return "invalid_faixa"
+    with _db_lock:
+        db().execute(
+            "INSERT INTO funil_eventos (ts, evento, faixa, versao, plataforma)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (time.time(), evento, faixa or None,
+             _campo(data, "versao", 20) or None,
+             _campo(data, "plataforma", 20) or None),
+        )
+        db().commit()
+    return None
+
+
+def feedback_list() -> dict:
+    conn = db()
+    rows = conn.execute(
+        "SELECT id, ts, origem, motivo, texto, versao, plataforma"
+        " FROM feedback ORDER BY id DESC LIMIT 200"
+    ).fetchall()
+    por_motivo = conn.execute(
+        "SELECT motivo, origem, COUNT(*) FROM feedback"
+        " GROUP BY motivo, origem ORDER BY COUNT(*) DESC"
+    ).fetchall()
+    return {
+        "total": conn.execute("SELECT COUNT(*) FROM feedback").fetchone()[0],
+        "por_motivo": [
+            {"motivo": m, "origem": o, "total": n} for m, o, n in por_motivo
+        ],
+        "feedbacks": [
+            {"id": r[0], "ts": r[1], "origem": r[2], "motivo": r[3],
+             "texto": r[4], "versao": r[5], "plataforma": r[6]}
+            for r in rows
+        ],
+    }
+
+
+def funil() -> dict:
+    conn = db()
+    por_evento = conn.execute(
+        "SELECT evento, COUNT(*) FROM funil_eventos GROUP BY evento"
+    ).fetchall()
+    por_dia = conn.execute(
+        "SELECT date(ts, 'unixepoch', '-3 hours') AS d, evento, COUNT(*)"
+        " FROM funil_eventos"
+        " WHERE ts > strftime('%s', 'now', '-30 days')"
+        " GROUP BY d, evento ORDER BY d, evento"
+    ).fetchall()
+    faixas = conn.execute(
+        "SELECT faixa, COUNT(*) FROM funil_eventos"
+        " WHERE evento = 'varredura_concluida' GROUP BY faixa"
+    ).fetchall()
+    return {
+        "por_evento": {e: n for e, n in por_evento},
+        "varredura_concluida_faixas": {(f or ""): n for f, n in faixas},
+        "por_dia_30d": [
+            {"date": d, "evento": e, "total": n} for d, e, n in por_dia
+        ],
+    }
 
 
 def _b64url(raw: bytes) -> str:
@@ -315,7 +452,31 @@ class SiteHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if path in ("/feedback", "/evento"):
+            if not self.rate_limit_publico():
+                return
+            try:
+                data = json.loads(raw.decode("utf-8"))
+            except Exception:
+                self._send_json(400, {"error": "invalid_json"})
+                return
+            if not isinstance(data, dict):
+                self._send_json(400, {"error": "invalid_json"})
+                return
+            erro = gravar_feedback(data) if path == "/feedback" else gravar_evento(data)
+            if erro:
+                self._send_json(400, {"error": erro})
+            else:
+                self._send_json(200, {"ok": True})
+            return
+
         self._send_json(404, {"error": "not_found"})
+
+    def rate_limit_publico(self) -> bool:
+        if rate_limit_ok(self._client_ip()):
+            return True
+        self._send_json(429, {"error": "rate_limited"})
+        return False
 
     def _stripe_webhook(self, raw: bytes) -> None:
         if not verify_stripe_signature(
@@ -395,6 +556,14 @@ class SiteHandler(BaseHTTPRequestHandler):
                     ]
                 },
             )
+            return
+
+        if path in ("/feedback/list", "/funil"):
+            if not self._admin_ok():
+                self._send_json(401, {"error": "unauthorized"})
+                return
+            self._send_json(
+                200, feedback_list() if path == "/feedback/list" else funil())
             return
 
         if path == "/stats":
