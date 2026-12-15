@@ -562,6 +562,26 @@
       </div>
     </div>
 
+
+    <section id="opiniao" style="max-width:640px;margin:40px auto 0;text-align:center;">
+      <h2 class="sec-title" style="margin-bottom:10px;">Conte o que achou</h2>
+      <p style="color:var(--muted);margin-bottom:18px;">Baixou o LeDisk Pro e não desbloqueou? Conta pra gente o motivo, em um clique. Resposta anônima.</p>
+      <div style="display:flex;flex-direction:column;gap:10px;text-align:left;">
+        <select id="fb-motivo" style="padding:12px;border-radius:10px;border:1px solid var(--border);background:transparent;color:inherit;font-size:14px;">
+          <option value="">Escolha o motivo principal...</option>
+          <option value="preco_alto">Achei o preço alto</option>
+          <option value="nao_achei_arquivos">Não achei os arquivos que procurava</option>
+          <option value="nao_precisei_mais">Recuperei o que precisava no gratuito</option>
+          <option value="medo_pagar">Fiquei com receio de pagar</option>
+          <option value="nao_entendi">Não entendi como funciona</option>
+          <option value="outro">Outro motivo</option>
+        </select>
+        <textarea id="fb-texto" maxlength="1000" rows="3" placeholder="Quer contar mais? (opcional)" style="padding:12px;border-radius:10px;border:1px solid var(--border);background:transparent;color:inherit;font-size:14px;resize:vertical;"></textarea>
+        <button id="fb-enviar" class="btn" type="button" style="align-self:center;">Enviar opinião</button>
+        <p id="fb-msg" role="status" aria-live="polite" style="text-align:center;color:var(--muted);font-size:14px;min-height:20px;"></p>
+      </div>
+    </section>
+
     <footer>
       LeDisk Pro — Software de Recuperação de Dados • Windows &amp; macOS • Pagamentos seguros via Stripe •
       <a href="./privacidade.html" style="color:#ff9436;text-decoration:underline;">Política de Privacidade</a>
@@ -633,5 +653,31 @@
     <svg width="20" height="20" viewBox="0 0 32 32" fill="#fff" aria-hidden="true"><path d="M16.01 3.2c-7.07 0-12.8 5.73-12.8 12.8 0 2.25.59 4.44 1.71 6.37L3.1 29l6.8-1.78a12.74 12.74 0 0 0 6.11 1.56h.01c7.06 0 12.8-5.73 12.8-12.8 0-3.42-1.33-6.64-3.75-9.05A12.72 12.72 0 0 0 16.01 3.2zm7.46 18.2c-.32.89-1.84 1.7-2.55 1.81-.65.1-1.48.14-2.38-.15-.55-.18-1.26-.41-2.16-.8-3.8-1.64-6.28-5.47-6.47-5.72-.19-.26-1.55-2.06-1.55-3.93s.98-2.79 1.33-3.17c.35-.38.76-.48 1.01-.48.25 0 .51 0 .73.01.23.01.55-.09.86.66.32.76 1.08 2.63 1.18 2.82.1.19.16.41.03.67-.13.26-.19.41-.38.63-.19.22-.4.5-.57.67-.19.19-.39.4-.17.78.22.38.98 1.62 2.11 2.62 1.45 1.29 2.67 1.69 3.05 1.88.38.19.6.16.82-.1.22-.26.95-1.11 1.2-1.49.25-.38.51-.32.86-.19.35.13 2.22 1.05 2.6 1.24.38.19.63.29.73.45.1.16.1.93-.22 1.82z"/></svg>
     Suporte no WhatsApp
   </a>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('fb-enviar');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        var motivo = document.getElementById('fb-motivo').value;
+        var texto = document.getElementById('fb-texto').value.trim().slice(0, 1000);
+        var msg = document.getElementById('fb-msg');
+        if (!motivo) { msg.textContent = 'Escolha o motivo principal para enviar.'; return; }
+        btn.disabled = true;
+        fetch('/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ origem: 'site', motivo: motivo, texto: texto })
+        }).then(function (r) {
+          if (!r.ok) throw new Error('falha');
+          msg.textContent = 'Obrigado! Sua opinião foi registrada e ajuda a melhorar o LeDisk Pro.';
+          document.getElementById('fb-motivo').value = '';
+          document.getElementById('fb-texto').value = '';
+        }).catch(function () {
+          msg.textContent = 'Não foi possível enviar agora. Tente de novo em instantes.';
+        }).finally(function () { btn.disabled = false; });
+      });
+    })();
+  </script>
 </body>
 </html>
