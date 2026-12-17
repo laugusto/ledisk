@@ -679,5 +679,46 @@
       });
     })();
   </script>
+
+  <script>
+    // Monitoramento anonimo de clique nos links de WhatsApp (botao
+    // flutuante e qualquer link wa.me da pagina): registra o evento no
+    // funil sem bloquear nem atrasar a abertura do WhatsApp e sem
+    // nenhum dado pessoal.
+    (function () {
+      function plataforma() {
+        var ua = (navigator.userAgent || '').toLowerCase();
+        if (/iphone|ipad|ipod/.test(ua)) return 'ios';
+        if (/android/.test(ua)) return 'android';
+        if (/macintosh|mac os/.test(ua)) return 'macos';
+        if (/windows/.test(ua)) return 'windows';
+        if (/linux/.test(ua)) return 'linux';
+        return 'web';
+      }
+      document.querySelectorAll('a[href*="wa.me/"]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          try {
+            var corpo = JSON.stringify({
+              evento: 'clique_whatsapp',
+              faixa: 'site',
+              versao: 'site',
+              plataforma: plataforma()
+            });
+            if (navigator.sendBeacon) {
+              navigator.sendBeacon('/evento',
+                new Blob([corpo], { type: 'application/json' }));
+            } else {
+              fetch('/evento', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: corpo,
+                keepalive: true
+              }).catch(function () {});
+            }
+          } catch (e) { /* monitoramento nunca atrapalha o clique */ }
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
