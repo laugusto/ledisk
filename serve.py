@@ -51,8 +51,12 @@ FEEDBACK_MOTIVOS = {
 FUNIL_EVENTOS = {
     "app_abriu", "varredura_iniciada", "varredura_concluida",
     "limite_atingido", "clicou_comprar", "ativou_licenca",
+    "clique_whatsapp",
 }
-FUNIL_FAIXAS = {"", "0", "1-10", "11-100", "100+"}
+# Faixas de arquivos da varredura + origem do clique no WhatsApp
+# ("site" = clique real no botao do site; "teste" = verificacao,
+# fora da metrica do resumo diario).
+FUNIL_FAIXAS = {"", "0", "1-10", "11-100", "100+", "site", "teste"}
 RATE_LIMIT_POR_HORA = 20
 _rate_lock = threading.Lock()
 _rate_hits: dict[str, list[float]] = {}
@@ -200,6 +204,12 @@ def gravar_evento(data: dict) -> str | None:
         return "invalid_evento"
     if faixa not in FUNIL_FAIXAS:
         return "invalid_faixa"
+    # Clique no WhatsApp so aceita a origem; os demais eventos nao
+    # usam faixa de origem.
+    if evento == "clique_whatsapp" and faixa not in ("site", "teste"):
+        return "invalid_faixa"
+    if evento != "clique_whatsapp" and faixa in ("site", "teste"):
+        return "invalid_faixa"
     with _db_lock:
         db().execute(
             "INSERT INTO funil_eventos (ts, evento, faixa, versao, plataforma)"
@@ -250,11 +260,21 @@ def funil() -> dict:
         "SELECT faixa, COUNT(*) FROM funil_eventos"
         " WHERE evento = 'varredura_concluida' GROUP BY faixa"
     ).fetchall()
+    por_dia_faixa = conn.execute(
+        "SELECT date(ts, 'unixepoch', '-3 hours') AS d, evento, faixa,"
+        " COUNT(*) FROM funil_eventos"
+        " WHERE ts > strftime('%s', 'now', '-30 days')"
+        " GROUP BY d, evento, faixa ORDER BY d, evento, faixa"
+    ).fetchall()
     return {
         "por_evento": {e: n for e, n in por_evento},
         "varredura_concluida_faixas": {(f or ""): n for f, n in faixas},
         "por_dia_30d": [
             {"date": d, "evento": e, "total": n} for d, e, n in por_dia
+        ],
+        "por_dia_faixa_30d": [
+            {"date": d, "evento": e, "faixa": f or "", "total": n}
+            for d, e, f, n in por_dia_faixa
         ],
     }
 
