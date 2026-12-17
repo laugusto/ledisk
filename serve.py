@@ -14,8 +14,11 @@ plataforma e nome do evento/faixa de arquivos encontrados.
 
 Licencas assinadas (Ed25519): POST /stripe-webhook emite a chave apos o
 pagamento e envia por e-mail via relay; POST /license/issue (admin) emite
-manualmente; GET /license/list (admin) lista emissoes. A chave privada
-(env LICENSE_SEED_B64) nunca sai do servidor; o app so verifica.
+manualmente; GET /license/list (admin) lista emissoes; POST
+/license/restore devolve a chave ja emitida para quem prova, com um
+access_token Google verificado no userinfo, ser dono do e-mail da
+compra (troca de maquina/reinstalacao sem colar a chave). A chave
+privada (env LICENSE_SEED_B64) nunca sai do servidor; o app so verifica.
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ import os
 import sqlite3
 import threading
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -354,6 +358,68 @@ def mark_emailed(serial: int) -> None:
         db().commit()
 
 
+GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo"
+
+
+def google_email_from_token(access_token: str) -> tuple[str | None, str | None]:
+    """Verifica o access_token no userinfo do Google.
+
+    Retorna (email_verificado, None) ou (None, erro), com erro em
+    {"invalid_token", "google_unavailable"}. Nunca confia em e-mail
+    declarado pelo cliente; o token nao e logado nem gravado.
+    """
+    req = urllib.request.Request(GOOGLE_USERINFO_URL, method="GET")
+    req.add_header("Authorization", f"Bearer {access_token}")
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            if resp.status != 200:
+                return None, "google_unavailable"
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code in (400, 401, 403):
+            return None, "invalid_token"
+        return None, "google_unavailable"
+    except Exception:
+        return None, "google_unavailable"
+    if not isinstance(data, dict):
+        return None, "google_unavailable"
+    verified = data.get("email_verified")
+    if verified is not True and str(verified).lower() != "true":
+        return None, "invalid_token"
+    email = str(data.get("email", "")).strip().lower()
+    if "@" not in email:
+        return None, "invalid_token"
+    return email, None
+
+
+def restore_license(access_token: str) -> tuple[int, dict]:
+    """Devolve a chave ja emitida para o e-mail verificado do token.
+
+    Mesma chave/serial da emissao original, sem emitir nova. Sem
+    licenca para o e-mail, responde pro_lifetime=false sem revelar
+    nada sobre outras contas.
+    """
+    email, erro = google_email_from_token(access_token)
+    if erro == "invalid_token":
+        return 401, {"error": "invalid_token"}
+    if erro or not email:
+        return 502, {"error": "google_unavailable"}
+    row = db().execute(
+        "SELECT id, license_key FROM licenses WHERE email = ?"
+        " AND license_key IS NOT NULL ORDER BY id DESC LIMIT 1",
+        (email,),
+    ).fetchone()
+    if not row:
+        return 200, {"ok": True, "pro_lifetime": False}
+    return 200, {
+        "ok": True,
+        "pro_lifetime": True,
+        "email": email,
+        "serial": row[0],
+        "key": row[1],
+    }
+
+
 def verify_stripe_signature(raw_body: bytes, header: str) -> bool:
     if not STRIPE_WEBHOOK_SECRET or not header:
         return False
@@ -470,6 +536,25 @@ class SiteHandler(BaseHTTPRequestHandler):
             self._send_json(
                 200, {"email": email, "serial": row[0], "emailed": emailed}
             )
+            return
+
+        if path == "/license/restore":
+            # Mesmo limite dos demais endpoints publicos, em balde
+            # proprio para nao competir com feedback/funil.
+            if not rate_limit_ok("restore:" + self._client_ip()):
+                self._send_json(429, {"error": "rate_limited"})
+                return
+            try:
+                data = json.loads(raw.decode("utf-8"))
+            except Exception:
+                self._send_json(400, {"error": "invalid_json"})
+                return
+            token = data.get("access_token") if isinstance(data, dict) else None
+            if not isinstance(token, str) or not token.strip() or len(token) > 4096:
+                self._send_json(400, {"error": "invalid_token"})
+                return
+            status, payload = restore_license(token.strip())
+            self._send_json(status, payload)
             return
 
         if path in ("/feedback", "/evento"):
