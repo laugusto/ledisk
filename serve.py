@@ -14,11 +14,16 @@ plataforma e nome do evento/faixa de arquivos encontrados.
 
 Licencas assinadas (Ed25519): POST /stripe-webhook emite a chave apos o
 pagamento e envia por e-mail via relay; POST /license/issue (admin) emite
-manualmente; GET /license/list (admin) lista emissoes; POST
-/license/restore devolve a chave ja emitida para quem prova, com um
-access_token Google verificado no userinfo, ser dono do e-mail da
-compra (troca de maquina/reinstalacao sem colar a chave). A chave
-privada (env LICENSE_SEED_B64) nunca sai do servidor; o app so verifica.
+manualmente; GET /license/list (admin) lista emissoes. A licenca vale
+em UMA maquina por vez (hash do identificador de hardware, nunca o
+valor bruto): POST /license/activate vincula ao colar a chave,
+/license/check confere ao abrir conectado, /license/restore devolve
+a chave para quem prova, com access_token Google verificado no
+userinfo, ser dono do e-mail da compra, /license/transfer transfere
+com confirmacao (limite de 3 a cada 90 dias), codigo por e-mail em
+/license/transfer-code/* transfere sem Google, e /license/deactivate
+libera a maquina atual. A chave privada (env LICENSE_SEED_B64) nunca
+sai do servidor; o app so verifica.
 """
 
 from __future__ import annotations
@@ -29,6 +34,7 @@ import hmac
 import json
 import mimetypes
 import os
+import secrets
 import sqlite3
 import threading
 import time
@@ -125,6 +131,25 @@ def db() -> sqlite3.Connection:
         )
         _db.execute(
             "CREATE INDEX IF NOT EXISTS idx_funil_ts ON funil_eventos(ts)")
+        # Licenca vale em UMA maquina por vez. machine_hash e o
+        # SHA-256 do identificador de hardware (nunca o valor bruto).
+        _db.execute(
+            "CREATE TABLE IF NOT EXISTS license_activations ("
+            " serial INTEGER PRIMARY KEY, machine_hash TEXT NOT NULL,"
+            " activated_ts REAL NOT NULL, updated_ts REAL NOT NULL)"
+        )
+        _db.execute(
+            "CREATE TABLE IF NOT EXISTS license_transfers ("
+            " id INTEGER PRIMARY KEY AUTOINCREMENT, serial INTEGER NOT NULL,"
+            " from_hash TEXT, to_hash TEXT NOT NULL, via TEXT NOT NULL,"
+            " ts REAL NOT NULL)"
+        )
+        _db.execute(
+            "CREATE TABLE IF NOT EXISTS license_transfer_codes ("
+            " serial INTEGER PRIMARY KEY, code_hash TEXT NOT NULL,"
+            " expires_ts REAL NOT NULL, attempts INTEGER NOT NULL,"
+            " requested_ts REAL NOT NULL, requests INTEGER NOT NULL DEFAULT 1)"
+        )
         _db.commit()
     return _db
 
@@ -323,9 +348,23 @@ def issue_license(email: str, source: str, session_id: str | None) -> tuple[int,
         return serial, key, False
 
 
-def send_license_email(email: str, key: str) -> bool:
+def send_email(email: str, subject: str, body: str) -> bool:
     if not MAIL_RELAY_KEY:
         return False
+    payload = json.dumps(
+        {"to": email, "subject": subject, "body": body}
+    ).encode("utf-8")
+    req = urllib.request.Request(MAIL_RELAY_URL, data=payload, method="POST")
+    req.add_header("Content-Type", "application/json")
+    req.add_header("X-LeDisk-Key", MAIL_RELAY_KEY)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return resp.status == 200
+    except Exception:
+        return False
+
+
+def send_license_email(email: str, key: str) -> bool:
     body = (
         "Olá!\n\n"
         "Pagamento confirmado. Sua licença vitalícia do LeDisk Pro é:\n\n"
@@ -339,17 +378,23 @@ def send_license_email(email: str, key: str) -> bool:
         "Suporte: WhatsApp (11) 99395-8783\n"
         "Equipe LeDisk Pro"
     )
-    payload = json.dumps(
-        {"to": email, "subject": "Sua chave LeDisk Pro Vitalícia", "body": body}
-    ).encode("utf-8")
-    req = urllib.request.Request(MAIL_RELAY_URL, data=payload, method="POST")
-    req.add_header("Content-Type", "application/json")
-    req.add_header("X-LeDisk-Key", MAIL_RELAY_KEY)
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return resp.status == 200
-    except Exception:
-        return False
+    return send_email(email, "Sua chave LeDisk Pro Vitalícia", body)
+
+
+def send_transfer_code_email(email: str, code: str) -> bool:
+    body = (
+        "Olá!\n\n"
+        "Você pediu para transferir sua licença vitalícia do LeDisk Pro "
+        "para outro computador.\n\n"
+        f"Código de transferência: {code}\n\n"
+        "Digite o código no LeDisk Pro do computador novo. Ele vale por "
+        "15 minutos. Ao transferir, o computador antigo perde o acesso "
+        "Pro na próxima vez que abrir o app conectado.\n\n"
+        "Se não foi você, ignore este e-mail: nada muda.\n\n"
+        "Suporte: WhatsApp (11) 99395-8783\n"
+        "Equipe LeDisk Pro"
+    )
+    return send_email(email, "Código de transferência LeDisk Pro", body)
 
 
 def mark_emailed(serial: int) -> None:
@@ -392,32 +437,317 @@ def google_email_from_token(access_token: str) -> tuple[str | None, str | None]:
     return email, None
 
 
-def restore_license(access_token: str) -> tuple[int, dict]:
-    """Devolve a chave ja emitida para o e-mail verificado do token.
+TRANSFER_LIMIT = 3
+TRANSFER_WINDOW_DAYS = 90
+CODE_TTL_SECONDS = 900
+CODE_MAX_ATTEMPTS = 5
+CODE_MAX_REQUESTS_PER_HOUR = 3
 
-    Mesma chave/serial da emissao original, sem emitir nova. Sem
-    licenca para o e-mail, responde pro_lifetime=false sem revelar
-    nada sobre outras contas.
-    """
-    email, erro = google_email_from_token(access_token)
-    if erro == "invalid_token":
-        return 401, {"error": "invalid_token"}
-    if erro or not email:
-        return 502, {"error": "google_unavailable"}
+
+def _valid_machine_hash(value) -> str | None:
+    if not isinstance(value, str):
+        return None
+    value = value.strip().lower()
+    if len(value) != 64 or any(c not in "0123456789abcdef" for c in value):
+        return None
+    return value
+
+
+def _b64url_decode(text: str) -> bytes | None:
+    try:
+        pad = "=" * (-len(text) % 4)
+        return base64.urlsafe_b64decode(text + pad)
+    except Exception:
+        return None
+
+
+def parse_license_key(key: str) -> tuple[str, int] | None:
+    """Confere a assinatura da chave e devolve (email, serial)."""
+    if not isinstance(key, str) or not LICENSE_SEED_B64:
+        return None
+    rest = key.strip()
+    if not rest.startswith("LEDISK-PRO-"):
+        return None
+    payload_b64, sep, sig_b64 = rest[len("LEDISK-PRO-"):].partition(".")
+    if not sep:
+        return None
+    payload = _b64url_decode(payload_b64)
+    signature = _b64url_decode(sig_b64)
+    if payload is None or signature is None or len(signature) != 64:
+        return None
+    try:
+        from nacl.signing import SigningKey
+
+        verify_key = SigningKey(base64.b64decode(LICENSE_SEED_B64)).verify_key
+        verify_key.verify(payload, signature)
+    except Exception:
+        return None
+    parts = payload.decode("utf-8", "replace").split("|")
+    if len(parts) != 4 or parts[0] != "v1" or "@" not in parts[1]:
+        return None
+    try:
+        serial = int(parts[3])
+    except ValueError:
+        return None
+    return parts[1].strip().lower(), serial
+
+
+def _license_row_by_key(key: str):
+    parsed = parse_license_key(key)
+    if not parsed:
+        return None
+    email, serial = parsed
     row = db().execute(
-        "SELECT id, license_key FROM licenses WHERE email = ?"
+        "SELECT id, email, license_key FROM licenses WHERE id = ?",
+        (serial,),
+    ).fetchone()
+    if not row or row[1] != email or row[2] != key.strip():
+        return None
+    return row
+
+
+def _license_row_by_email(email: str):
+    return db().execute(
+        "SELECT id, email, license_key FROM licenses WHERE email = ?"
         " AND license_key IS NOT NULL ORDER BY id DESC LIMIT 1",
         (email,),
     ).fetchone()
+
+
+def _activation(serial: int):
+    return db().execute(
+        "SELECT machine_hash FROM license_activations WHERE serial = ?",
+        (serial,),
+    ).fetchone()
+
+
+def _bind_machine(serial: int, machine_hash: str) -> None:
+    now = time.time()
+    with _db_lock:
+        db().execute(
+            "INSERT INTO license_activations"
+            " (serial, machine_hash, activated_ts, updated_ts)"
+            " VALUES (?, ?, ?, ?)"
+            " ON CONFLICT(serial) DO UPDATE SET"
+            " machine_hash = excluded.machine_hash,"
+            " updated_ts = excluded.updated_ts",
+            (serial, machine_hash, now, now),
+        )
+        db().commit()
+
+
+def _transfers_in_window(serial: int) -> int:
+    since = time.time() - TRANSFER_WINDOW_DAYS * 86400
+    return db().execute(
+        "SELECT COUNT(*) FROM license_transfers WHERE serial = ? AND ts > ?",
+        (serial, since),
+    ).fetchone()[0]
+
+
+def _do_transfer(serial: int, from_hash: str, to_hash: str, via: str) -> bool:
+    """Transfere respeitando o limite. False = limite atingido."""
+    if _transfers_in_window(serial) >= TRANSFER_LIMIT:
+        return False
+    with _db_lock:
+        db().execute(
+            "INSERT INTO license_transfers (serial, from_hash, to_hash, via, ts)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (serial, from_hash, to_hash, via, time.time()),
+        )
+        db().commit()
+    _bind_machine(serial, to_hash)
+    return True
+
+
+def activate_license(key: str, machine_hash: str) -> tuple[int, dict]:
+    """Colar a chave: vincula se livre/mesma maquina; outra maquina recusa."""
+    row = _license_row_by_key(key)
+    if not row:
+        return 401, {"error": "invalid_key"}
+    current = _activation(row[0])
+    if current and current[0] != machine_hash:
+        return 409, {"error": "active_elsewhere", "active_elsewhere": True}
+    _bind_machine(row[0], machine_hash)
+    return 200, {"ok": True, "pro_lifetime": True, "email": row[1]}
+
+
+def check_license(key: str, machine_hash: str) -> tuple[int, dict]:
+    """Conferencia online ao abrir conectado.
+
+    Sem vinculo (licenca antiga): vincula esta maquina (migracao).
+    Mesma maquina: segue Pro. Outra maquina: foi transferida, o app
+    desativa localmente.
+    """
+    row = _license_row_by_key(key)
+    if not row:
+        return 401, {"error": "invalid_key"}
+    current = _activation(row[0])
+    if not current:
+        _bind_machine(row[0], machine_hash)
+        return 200, {"ok": True, "pro_lifetime": True}
+    if current[0] == machine_hash:
+        return 200, {"ok": True, "pro_lifetime": True}
+    return 200, {"ok": True, "pro_lifetime": False, "active_elsewhere": True}
+
+
+def deactivate_license(key: str, machine_hash: str) -> tuple[int, dict]:
+    """Desativar neste computador libera a licenca na hora."""
+    row = _license_row_by_key(key)
+    if not row:
+        return 401, {"error": "invalid_key"}
+    current = _activation(row[0])
+    if current and current[0] == machine_hash:
+        with _db_lock:
+            db().execute(
+                "DELETE FROM license_activations WHERE serial = ?", (row[0],)
+            )
+            db().commit()
+        return 200, {"ok": True, "deactivated": True}
+    return 200, {"ok": True, "deactivated": False}
+
+
+def _google_license(access_token: str):
+    """(row, erro_http) a partir do e-mail verificado do token."""
+    email, erro = google_email_from_token(access_token)
+    if erro == "invalid_token":
+        return None, (401, {"error": "invalid_token"})
+    if erro or not email:
+        return None, (502, {"error": "google_unavailable"})
+    return _license_row_by_email(email), None
+
+
+def restore_license(access_token: str, machine_hash: str) -> tuple[int, dict]:
+    """Login Google: devolve a chave se livre/mesma maquina.
+
+    Ativa em outra maquina: nao devolve a chave; o app oferece a
+    transferencia com confirmacao explicita. Sem licenca para o
+    e-mail, pro_lifetime=false sem revelar nada de outras contas.
+    """
+    row, erro = _google_license(access_token)
+    if erro:
+        return erro
     if not row:
         return 200, {"ok": True, "pro_lifetime": False}
+    current = _activation(row[0])
+    if current and current[0] != machine_hash:
+        return 200, {
+            "ok": True,
+            "pro_lifetime": False,
+            "active_elsewhere": True,
+            "can_transfer": True,
+        }
+    _bind_machine(row[0], machine_hash)
     return 200, {
         "ok": True,
         "pro_lifetime": True,
-        "email": email,
+        "email": row[1],
         "serial": row[0],
-        "key": row[1],
+        "key": row[2],
     }
+
+
+def transfer_license_google(access_token: str, machine_hash: str) -> tuple[int, dict]:
+    """Transferencia confirmada pelo login Google do e-mail da compra."""
+    row, erro = _google_license(access_token)
+    if erro:
+        return erro
+    if not row:
+        return 200, {"ok": True, "pro_lifetime": False}
+    current = _activation(row[0])
+    if current and current[0] != machine_hash:
+        if not _do_transfer(row[0], current[0], machine_hash, "google"):
+            return 429, {"error": "transfer_limit"}
+    else:
+        _bind_machine(row[0], machine_hash)
+    return 200, {
+        "ok": True,
+        "pro_lifetime": True,
+        "email": row[1],
+        "serial": row[0],
+        "key": row[2],
+    }
+
+
+def _code_hash(serial: int, code: str) -> str:
+    return hashlib.sha256(f"ledisk-transfer:{serial}:{code}".encode()).hexdigest()
+
+
+def request_transfer_code(key: str, machine_hash: str) -> tuple[int, dict]:
+    """Codigo curto para o e-mail da compra (transferencia sem Google).
+
+    Resposta generica; codigo nunca logado, guardado so como hash,
+    validade curta, tentativas e pedidos limitados.
+    """
+    row = _license_row_by_key(key)
+    if not row:
+        return 401, {"error": "invalid_key"}
+    current = _activation(row[0])
+    if not current or current[0] == machine_hash:
+        return 200, {"ok": True, "sent": False, "already_active_here": True}
+    now = time.time()
+    existing = db().execute(
+        "SELECT requested_ts, requests FROM license_transfer_codes"
+        " WHERE serial = ?",
+        (row[0],),
+    ).fetchone()
+    requests = 1
+    if existing and now - existing[0] < 3600:
+        if existing[1] >= CODE_MAX_REQUESTS_PER_HOUR:
+            return 429, {"error": "rate_limited"}
+        requests = existing[1] + 1
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    with _db_lock:
+        db().execute(
+            "INSERT INTO license_transfer_codes"
+            " (serial, code_hash, expires_ts, attempts, requested_ts, requests)"
+            " VALUES (?, ?, ?, ?, ?, ?)"
+            " ON CONFLICT(serial) DO UPDATE SET"
+            " code_hash = excluded.code_hash,"
+            " expires_ts = excluded.expires_ts,"
+            " attempts = excluded.attempts,"
+            " requested_ts = excluded.requested_ts,"
+            " requests = excluded.requests",
+            (row[0], _code_hash(row[0], code), now + CODE_TTL_SECONDS,
+             CODE_MAX_ATTEMPTS, now, requests),
+        )
+        db().commit()
+    if not send_transfer_code_email(row[1], code):
+        return 502, {"error": "email_failed"}
+    return 200, {"ok": True, "sent": True}
+
+
+def confirm_transfer_code(key: str, machine_hash: str, code: str) -> tuple[int, dict]:
+    row = _license_row_by_key(key)
+    if not row:
+        return 401, {"error": "invalid_key"}
+    current = _activation(row[0])
+    if not current or current[0] == machine_hash:
+        _bind_machine(row[0], machine_hash)
+        return 200, {"ok": True, "pro_lifetime": True, "email": row[1]}
+    entry = db().execute(
+        "SELECT code_hash, expires_ts, attempts FROM license_transfer_codes"
+        " WHERE serial = ?",
+        (row[0],),
+    ).fetchone()
+    if not entry or entry[1] < time.time() or entry[2] <= 0:
+        return 400, {"error": "code_expired"}
+    if not hmac.compare_digest(entry[0], _code_hash(row[0], code.strip())):
+        with _db_lock:
+            db().execute(
+                "UPDATE license_transfer_codes SET attempts = attempts - 1"
+                " WHERE serial = ?",
+                (row[0],),
+            )
+            db().commit()
+        return 400, {"error": "code_invalid"}
+    if not _do_transfer(row[0], current[0], machine_hash, "email_code"):
+        return 429, {"error": "transfer_limit"}
+    with _db_lock:
+        db().execute(
+            "DELETE FROM license_transfer_codes WHERE serial = ?", (row[0],)
+        )
+        db().commit()
+    return 200, {"ok": True, "pro_lifetime": True, "email": row[1]}
 
 
 def verify_stripe_signature(raw_body: bytes, header: str) -> bool:
@@ -538,10 +868,15 @@ class SiteHandler(BaseHTTPRequestHandler):
             )
             return
 
-        if path == "/license/restore":
+        if path in (
+            "/license/restore", "/license/transfer",
+            "/license/activate", "/license/check", "/license/deactivate",
+            "/license/transfer-code/request",
+            "/license/transfer-code/confirm",
+        ):
             # Mesmo limite dos demais endpoints publicos, em balde
             # proprio para nao competir com feedback/funil.
-            if not rate_limit_ok("restore:" + self._client_ip()):
+            if not rate_limit_ok("license:" + self._client_ip()):
                 self._send_json(429, {"error": "rate_limited"})
                 return
             try:
@@ -549,11 +884,40 @@ class SiteHandler(BaseHTTPRequestHandler):
             except Exception:
                 self._send_json(400, {"error": "invalid_json"})
                 return
-            token = data.get("access_token") if isinstance(data, dict) else None
-            if not isinstance(token, str) or not token.strip() or len(token) > 4096:
-                self._send_json(400, {"error": "invalid_token"})
+            if not isinstance(data, dict):
+                self._send_json(400, {"error": "invalid_json"})
                 return
-            status, payload = restore_license(token.strip())
+            machine_hash = _valid_machine_hash(data.get("machine_hash"))
+            if not machine_hash:
+                self._send_json(400, {"error": "invalid_machine"})
+                return
+            if path in ("/license/restore", "/license/transfer"):
+                token = data.get("access_token")
+                if not isinstance(token, str) or not token.strip() or len(token) > 4096:
+                    self._send_json(400, {"error": "invalid_token"})
+                    return
+                fn = restore_license if path == "/license/restore" else transfer_license_google
+                status, payload = fn(token.strip(), machine_hash)
+            else:
+                key = data.get("key")
+                if not isinstance(key, str) or not key.strip() or len(key) > 512:
+                    self._send_json(400, {"error": "invalid_key"})
+                    return
+                key = key.strip()
+                if path == "/license/activate":
+                    status, payload = activate_license(key, machine_hash)
+                elif path == "/license/check":
+                    status, payload = check_license(key, machine_hash)
+                elif path == "/license/deactivate":
+                    status, payload = deactivate_license(key, machine_hash)
+                elif path == "/license/transfer-code/request":
+                    status, payload = request_transfer_code(key, machine_hash)
+                else:
+                    code = data.get("code")
+                    if not isinstance(code, str) or not code.strip() or len(code) > 12:
+                        self._send_json(400, {"error": "code_invalid"})
+                        return
+                    status, payload = confirm_transfer_code(key, machine_hash, code)
             self._send_json(status, payload)
             return
 
