@@ -15,7 +15,7 @@
   <title>Política de Privacidade — LeDisk Pro</title>
   <meta name="description" content="Política de Privacidade do LeDisk Pro: uso de dados, conformidade com a Política de Dados de Usuário dos Serviços de API do Google (Limited Use), armazenamento local e exclusão de conta." />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://laugusto.github.io/ledisk/privacidade.html" />
+  <link rel="canonical" href="https://ledisk.com.br/privacidade.html" />
   <link rel="icon" type="image/png" href="./assets/favicon.png" />
   <style>
     :root {
@@ -66,12 +66,12 @@
     </header>
 
     <h1>Política de Privacidade</h1>
-    <div class="updated">Última atualização: 8 de dezembro de 2026 • Aplicativo: LeDisk Pro (Windows e macOS)</div>
+    <div class="updated">Última atualização: 17/12/2026 • Aplicativo: LeDisk Pro (Windows e macOS)</div>
 
     <div class="card">
       <h2>1. Quem somos e escopo</h2>
       <p>
-        O <strong>LeDisk Pro</strong> (<a href="https://laugusto.github.io/ledisk/">https://laugusto.github.io/ledisk/</a>) é um aplicativo desktop nativo para Windows e macOS desenvolvido por <strong>Leandro Augusto da Silva</strong> (contato: <a href="mailto:leandro.ads@gmail.com">leandro.ads@gmail.com</a>).
+        O <strong>LeDisk Pro</strong> (<a href="https://ledisk.com.br/">https://ledisk.com.br/</a>) é um aplicativo desktop nativo para Windows e macOS desenvolvido por <strong>Leandro Augusto da Silva</strong> (contato: <a href="mailto:leandro.ads@gmail.com">leandro.ads@gmail.com</a>).
       </p>
       <p>
         Esta Política de Privacidade explica exatamente quais dados são acessados quando você utiliza o software, incluindo a integração opcional com a sua Conta Google e o Google Drive.
@@ -88,6 +88,12 @@
       <p>
         O LeDisk Pro <strong>não</strong> lê, altera, exclui ou compartilha outros arquivos da sua conta do Google Drive que não estejam relacionados ao envio solicitado por você.
       </p>
+      <p>
+        O acesso amplo ao Google Drive é <strong>opcional</strong> e só é solicitado quando você clica para ver todas as suas pastas e escolher o destino da recuperação dentro do aplicativo. Sem esse acesso, o LeDisk Pro continua funcionando com acesso limitado apenas às pastas que ele mesmo cria ou que você libera individualmente pelo seletor oficial do Google. Você pode recusar o acesso amplo e continuar usando o aplicativo.
+      </p>
+      <p>
+        Com o acesso amplo, o LeDisk Pro usa a permissão somente para: (a) listar os nomes e a estrutura das suas pastas e subpastas, para você navegar e escolher o destino; (b) criar, dentro da pasta escolhida por você, as subpastas de organização por extensão; e (c) enviar os arquivos recuperados do seu disco para essa pasta. O LeDisk Pro <strong>não</strong> baixa, lê o conteúdo, modifica, exclui, move ou compartilha arquivos que já existiam no seu Google Drive.
+      </p>
     </div>
 
     <div class="card">
@@ -97,6 +103,9 @@
       </p>
       <p>
         O LeDisk Pro não possui servidores próprios para armazenar seus arquivos recuperados ou seus dados do Google. Quando você envia arquivos para o Google Drive, a transferência ocorre diretamente do seu computador para os servidores oficiais da API do Google Drive via HTTPS.
+      </p>
+      <p>
+        Nenhum servidor do LeDisk recebe, processa ou armazena conteúdo ou metadados do seu Google Drive (nomes de pastas ou arquivos, estrutura de pastas ou arquivos recuperados). A listagem das suas pastas e o envio dos arquivos acontecem somente entre o aplicativo no seu computador e o Google. O token de acesso com permissão ampla ao Drive fica guardado apenas no seu computador e nunca é enviado aos servidores do LeDisk, inclusive ao servidor que verifica a sua licença.
       </p>
       <p>
         <strong>Não vendemos, alugamos, compartilhamos com terceiros nem utilizamos quaisquer dados obtidos das APIs do Google para publicidade, criação de perfis ou treinamento de modelos de inteligência artificial.</strong>
@@ -110,12 +119,20 @@
         <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Política de Dados de Usuário dos Serviços de API do Google</a>,
         incluindo os requisitos de <strong>Uso Limitado (Limited Use)</strong>.
       </p>
+      <p>
+        <em>LeDisk Pro's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</em>
+      </p>
+      <p>
+        Isso significa que os dados obtidos das APIs do Google são usados somente para fornecer ou melhorar as funções visíveis ao usuário descritas nesta política (escolher a pasta de destino e enviar os arquivos recuperados). Não usamos esses dados para publicidade, não os vendemos, não os transferimos a terceiros e nenhuma pessoa da nossa equipe lê os seus dados do Google Drive. O acesso humano a esses dados só ocorreria com o seu consentimento expresso, por exigência legal ou para investigar abuso de segurança, nos termos da política do Google.
+      </p>
     </div>
 
     <div class="card">
       <h2>5. Armazenamento local, retenção e exclusão de dados</h2>
       <ul>
         <li><strong>Onde os dados ficam salvos:</strong> suas credenciais de sessão OAuth (tokens) e histórico local de varreduras ficam armazenados exclusivamente no seu próprio computador, na pasta de configuração do usuário (<code>~/.config/ledisk/</code> no macOS ou <code>%APPDATA%\ledisk\</code> no Windows).</li>
+        <li><strong>Retenção:</strong> como nenhum dado do seu Google Drive é armazenado em servidores do LeDisk, não há retenção nossa desse conteúdo. No seu computador, ficam apenas o token de acesso e o histórico local de varreduras, até você removê-los. Os arquivos que você envia ao Google Drive permanecem na sua conta, sob seu controle, até você excluí-los.</li>
+        <li><strong>Revogação:</strong> revogar o acesso nas configurações da sua Conta Google encerra imediatamente a capacidade do LeDisk Pro de listar pastas ou enviar arquivos ao seu Drive. Revogar não exclui arquivos já enviados; eles continuam na sua conta.</li>
         <li><strong>Como desconectar e apagar seus dados:</strong> você pode remover sua conta e apagar os tokens locais a qualquer momento dentro do próprio aplicativo (ícone de engrenagem → <em>Remover Conta deste Computador</em>) e também pode revogar o acesso do LeDisk Pro a qualquer momento nas configurações da sua Conta Google em <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>.</li>
       </ul>
     </div>
